@@ -25,6 +25,8 @@ services:
     environment:
       CODING_AGENT_DATA: /app/data
       CODING_AGENT_WORKSPACE: /app/workspace
+      # deepagents-code uses OLLAMA_HOST (not CODING_AGENT_OLLAMA) for model calls.
+      OLLAMA_HOST: http://host.docker.internal:11434
       CODING_AGENT_OLLAMA: http://host.docker.internal:11434
       CODING_AGENT_MODEL: gemma4:31b
       CODING_AGENT_EXCEL_OLLAMA: http://host.docker.internal:11434

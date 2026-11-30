@@ -29,7 +29,14 @@ _load_dotenv(ROOT / ".env")
 DEFAULT_WORKSPACE = ROOT / "workspace"
 DATA_DIR = Path(_env("CODING_AGENT_DATA", str(ROOT / "data"))).expanduser()
 
-OLLAMA_HOST = _env("CODING_AGENT_OLLAMA", "http://127.0.0.1:11434").rstrip("/")
+# UI helpers read CODING_AGENT_OLLAMA; deepagents-code reads OLLAMA_HOST.
+# Keep them aligned so Docker (host.docker.internal) and local both work.
+_ollama = _env("CODING_AGENT_OLLAMA") or _env("OLLAMA_HOST") or "http://127.0.0.1:11434"
+OLLAMA_HOST = _ollama.rstrip("/")
+if "OLLAMA_HOST" not in os.environ:
+    os.environ["OLLAMA_HOST"] = OLLAMA_HOST
+if "CODING_AGENT_OLLAMA" not in os.environ:
+    os.environ["CODING_AGENT_OLLAMA"] = OLLAMA_HOST
 # Bare Ollama tag; bridge prefixes with ollama:
 MODEL_NAME = _env("CODING_AGENT_MODEL", "gemma4:31b")
 MAX_TOOL_ROUNDS = int(_env("CODING_AGENT_MAX_ROUNDS", "12") or "12")
