@@ -1,0 +1,19 @@
+# Build context only — runtime data comes from compose volume mounts.
+.venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+.git/
+.cursor/
+*.egg-info/
+dist/
+build/
+data/
+workspace/
+tests/
+docs/
+tmp/
+.env
+.DS_Store
+EXECUTION_GUIDE.md
