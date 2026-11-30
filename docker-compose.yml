@@ -1,0 +1,35 @@
+# Coding Agent — Docker deploy (password gate via CODING_AGENT_APP_PASSWORD)
+#
+# Usage:
+#   cp .env.example .env   # set CODING_AGENT_APP_PASSWORD
+#   sudo docker compose up -d --build
+#   sudo docker compose logs -f coding-agent
+#   sudo docker compose down
+#
+# Stop local ./run_app.sh first so workspace/data is not shared by two writers.
+# Default team URL (iptime example): http://bigsoft.iptime.org:51101/
+
+services:
+  coding-agent:
+    build: .
+    image: coding-agent:local
+    container_name: coding-agent
+    ports:
+      # Host port → container Streamlit 8501
+      - "51101:8501"
+    volumes:
+      - ./workspace:/app/workspace
+      - ./data:/app/data
+    env_file:
+      - .env
+    environment:
+      CODING_AGENT_DATA: /app/data
+      CODING_AGENT_WORKSPACE: /app/workspace
+      CODING_AGENT_OLLAMA: http://host.docker.internal:11434
+      CODING_AGENT_MODEL: gemma4:31b
+      CODING_AGENT_EXCEL_OLLAMA: http://host.docker.internal:11434
+      TMPDIR: /tmp
+      PORT: "8501"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

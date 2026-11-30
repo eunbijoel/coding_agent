@@ -7,6 +7,7 @@ workspace/**
 data/
 .pytest_cache/
 .deepagents/
+.env
 
 # Local-only (not part of the runtime repo)
 tests/
