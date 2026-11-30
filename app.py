@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from coding_agent.auth import logout_button, require_app_login
 from coding_agent.bridge import DeepAgentsBridge, deepagents_version
 from coding_agent.config import DATA_DIR, IGNORE_DIR_NAMES, IGNORE_SUFFIXES, MODEL_NAME, resolve_workspace
 from coding_agent.ollama_client import available as ollama_available
@@ -1874,6 +1875,7 @@ def _sidebar_settings(workspace: Path) -> None:
         st.caption(f"{'●' if ok else '○'} {st.session_state.model} · {tid}")
         if st.button("Clear chat", use_container_width=True):
             _go_new_chat()
+        logout_button()
 
 
 def _consume_events(events, status_box, live, assistant_chunks: list[str]) -> None:
@@ -2446,6 +2448,8 @@ def main() -> None:
     _init_state()
     _sync_main_split_from_query()
     _inject_theme(st.session_state.theme)
+    if not require_app_login():
+        return
     workspace = resolve_workspace(st.session_state.workspace)
     st.session_state.workspace = str(workspace)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
