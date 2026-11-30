@@ -4,14 +4,38 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_WORKSPACE = ROOT / "workspace"
-DATA_DIR = Path(os.environ.get("CODING_AGENT_DATA", ROOT / "data")).expanduser()
 
-OLLAMA_HOST = os.environ.get("CODING_AGENT_OLLAMA", "http://127.0.0.1:11434").rstrip("/")
+
+def _env(name: str, default: str = "") -> str:
+    return os.environ.get(name, default).strip()
+
+
+def _load_dotenv(path: Path) -> None:
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        value = value.strip().strip("'").strip('"')
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+_load_dotenv(ROOT / ".env")
+
+DEFAULT_WORKSPACE = ROOT / "workspace"
+DATA_DIR = Path(_env("CODING_AGENT_DATA", str(ROOT / "data"))).expanduser()
+
+OLLAMA_HOST = _env("CODING_AGENT_OLLAMA", "http://127.0.0.1:11434").rstrip("/")
 # Bare Ollama tag; bridge prefixes with ollama:
-MODEL_NAME = os.environ.get("CODING_AGENT_MODEL", "gemma4:31b")
-MAX_TOOL_ROUNDS = int(os.environ.get("CODING_AGENT_MAX_ROUNDS", "12"))
-MAX_FILE_CHARS = int(os.environ.get("CODING_AGENT_MAX_FILE_CHARS", "24000"))
+MODEL_NAME = _env("CODING_AGENT_MODEL", "gemma4:31b")
+MAX_TOOL_ROUNDS = int(_env("CODING_AGENT_MAX_ROUNDS", "12") or "12")
+MAX_FILE_CHARS = int(_env("CODING_AGENT_MAX_FILE_CHARS", "24000") or "24000")
+# Team / Docker web gate. Empty = no login (local convenience).
+APP_PASSWORD = _env("CODING_AGENT_APP_PASSWORD", "")
 
 # Excel Analyzer subprocess integration (validated at tool-call time, not import).
 EXCEL_ROOT_ENV = "CODING_AGENT_EXCEL_ROOT"
