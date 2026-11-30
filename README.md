@@ -8,6 +8,23 @@ Streamlit 기반 코딩 워크벤치 | **에이전트 엔진: [deepagents-code](
 
 ## 실행
 
+### 팀 서버 (Docker)
+
+브라우저만 접속하면 됩니다.
+
+- 주소: [http://bigsoft.iptime.org:51101/](http://bigsoft.iptime.org:51101/)
+- 첫 화면에서 웹 비밀번호(`CODING_AGENT_APP_PASSWORD`) 입력
+
+```bash
+cd ~/coding-agent
+cp .env.example .env   # CODING_AGENT_APP_PASSWORD 설정
+sudo docker compose up -d --build
+```
+
+Research Memory(`:51100`)와 포트가 다릅니다(`:51101`).
+
+### 로컬
+
 ```bash
 # uv가 없으면 설치
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -26,6 +43,8 @@ source .venv/bin/activate
 uv pip install -r requirements.txt
 streamlit run app.py
 ```
+
+로컬에서는 `.env`의 `CODING_AGENT_APP_PASSWORD`가 비어 있으면 로그인 화면 없이 바로 열립니다.
 
 
 

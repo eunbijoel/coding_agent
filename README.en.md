@@ -8,6 +8,23 @@ Streamlit coding workbench | **Agent engine: [deepagents-code](https://pypi.org/
 
 ## Run
 
+### Team server (Docker)
+
+Open the browser only.
+
+- URL: [http://bigsoft.iptime.org:51101/](http://bigsoft.iptime.org:51101/)
+- Enter the web password (`CODING_AGENT_APP_PASSWORD`) on the first screen
+
+```bash
+cd ~/coding-agent
+cp .env.example .env   # set CODING_AGENT_APP_PASSWORD
+sudo docker compose up -d --build
+```
+
+Port differs from Research Memory (`:51100`) — Coding Agent uses `:51101`.
+
+### Local
+
 ```bash
 # Install uv if needed
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -26,6 +43,8 @@ source .venv/bin/activate
 uv pip install -r requirements.txt
 streamlit run app.py
 ```
+
+Locally, an empty `CODING_AGENT_APP_PASSWORD` in `.env` skips the login screen.
 
 
 

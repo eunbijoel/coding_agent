@@ -2,6 +2,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+if [[ -f .env ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source .env
+  set +a
+fi
+
 if [[ ! -d .venv ]]; then
   if command -v uv >/dev/null 2>&1; then
     uv venv .venv --python 3.12
@@ -18,4 +25,10 @@ else
   exit 1
 fi
 
-exec .venv/bin/streamlit run app.py --server.headless true "$@"
+PORT="${PORT:-8501}"
+ADDRESS="${STREAMLIT_ADDRESS:-127.0.0.1}"
+exec .venv/bin/streamlit run app.py \
+  --server.headless true \
+  --server.port "$PORT" \
+  --server.address "$ADDRESS" \
+  "$@"
