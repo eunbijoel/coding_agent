@@ -1,4 +1,6 @@
 # Python >=3.12 required (deepagents-code)
+# Keep this list identical to [project.dependencies] in pyproject.toml.
+# Docker and run_app.sh install from this file.
 deepagents-code[ollama]>=0.1.62
 streamlit>=1.30
 streamlit-antd-components==0.3.2
