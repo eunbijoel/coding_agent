@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from langchain_core.tools import BaseTool, StructuredTool
+from pydantic import BaseModel, Field, field_validator
 
 from coding_agent.integrations.excel_artifacts import sha256_file, validate_artifacts
 from coding_agent.integrations.excel_config import TRANSFORM_POLICIES, load_excel_config
@@ -97,6 +98,25 @@ def create_excel_tools(*, workspace: Path) -> list[BaseTool]:
     ]
 
 
+class AnalyzeExcelInput(BaseModel):
+    """Tool arguments. Models often send {} or "" for "no sheet filter"; treat that as None."""
+
+    files: list[str] = Field(description="Workspace-relative (or workspace-contained absolute) file paths.")
+    prompt: str = Field(description="The user's natural-language request, unchanged.")
+    analysis_mode: str = Field(default="single", description="'single' (one file) or 'multi' (two or more files).")
+    sheets: list[str | int] | None = Field(
+        default=None,
+        description="Optional list of sheet names or 0-based indexes. Omit to analyze all sheets.",
+    )
+
+    @field_validator("sheets", mode="before")
+    @classmethod
+    def _empty_sheets_means_all(cls, value: Any) -> Any:
+        if value in (None, "", [], {}):
+            return None
+        return value
+
+
 def build_analyze_excel_tool(workspace: Path) -> StructuredTool:
     workspace_path = Path(workspace)
 
@@ -121,6 +141,7 @@ def build_analyze_excel_tool(workspace: Path) -> StructuredTool:
         func=analyze_excel,
         name=ANALYZE_EXCEL_NAME,
         description=ANALYZE_EXCEL_DESCRIPTION,
+        args_schema=AnalyzeExcelInput,
     )
 
 
