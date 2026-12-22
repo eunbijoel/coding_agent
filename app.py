@@ -16,9 +16,11 @@ if str(ROOT) not in sys.path:
 from coding_agent.auth import logout_button, require_app_login
 from coding_agent.bridge import DeepAgentsBridge, deepagents_version
 from coding_agent.config import DATA_DIR, IGNORE_DIR_NAMES, IGNORE_SUFFIXES, MODEL_NAME, resolve_workspace
+from coding_agent.integrations.excel_config import load_excel_config
 from coding_agent.ollama_client import available as ollama_available
 from coding_agent.ollama_client import list_models
 from coding_agent.threads import ThreadStore
+from coding_agent.tools.excel_tool import EXCEL_TOOL_NAMES, tool_result_warnings
 from coding_agent.workbench import (
     classify_file,
     delete_workspace_file,
@@ -1011,6 +1013,14 @@ def _render_tool_html(name: str, arguments: dict, result: str | None = None, ok:
     return body
 
 
+def _show_excel_warnings(name: str | None, content: str | None) -> None:
+    """Show Excel Analyzer warnings (e.g. how a table was read) under the tool line."""
+    if name not in EXCEL_TOOL_NAMES:
+        return
+    for message in tool_result_warnings(content):
+        st.warning(message)
+
+
 def _compact_tool_label(name: str) -> str:
     n = (name or "").lower()
     if "read" in n:
@@ -1929,6 +1939,7 @@ def _consume_events(events, status_box, live, assistant_chunks: list[str]) -> No
                 ),
                 unsafe_allow_html=True,
             )
+            _show_excel_warnings(data.get("name"), data.get("content"))
         elif et == "file_view":
             st.session_state.file_views.append(data)
             if data.get("path"):
@@ -1970,6 +1981,13 @@ def _sidebar(workspace: Path) -> None:
         f'<div class="ca-sub">deepagents-code {escape(deepagents_version())}</div>',
         unsafe_allow_html=True,
     )
+    excel = load_excel_config(workspace)
+    if not excel.ok:
+        st.info("Excel tools are unavailable. Other features work as usual.")
+        st.caption(
+            f"{excel.message} Set CODING_AGENT_EXCEL_ROOT "
+            "(and CODING_AGENT_EXCEL_PYTHON) to enable them."
+        )
 
     store = _store()
     st.markdown('<div class="ca-section">Thread</div>', unsafe_allow_html=True)
@@ -2080,6 +2098,7 @@ def _render_chat_history() -> None:
                         st.rerun()
                 else:
                     st.caption(f"{label} — {status}")
+                _show_excel_warnings(name, msg.get("content"))
         else:
             with st.chat_message(role):
                 st.markdown(msg.get("content") or "")

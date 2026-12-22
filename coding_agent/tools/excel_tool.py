@@ -280,6 +280,30 @@ def format_tool_result(payload: dict[str, Any]) -> str:
     return json.dumps(payload, ensure_ascii=False, default=str)
 
 
+EXCEL_TOOL_NAMES = frozenset({"analyze_excel", "transform_excel"})
+
+
+def tool_result_warnings(content: Any) -> list[str]:
+    """Warning messages from an Excel tool result, for display.
+
+    Returns an empty list when the content is not an Excel tool result or has
+    no warnings. Messages are already bounded by ``_bound_warnings``.
+    """
+    if not isinstance(content, str) or not content.strip():
+        return []
+    try:
+        payload = json.loads(content)
+    except (TypeError, ValueError):
+        return []
+    if not isinstance(payload, dict):
+        return []
+    return [
+        item["message"]
+        for item in _bound_warnings(payload.get("warnings"))
+        if item["message"]
+    ]
+
+
 def _allocate_request_id(output_root: Path, workspace: Path) -> str:
     for _ in range(8):
         request_id = new_request_id()
