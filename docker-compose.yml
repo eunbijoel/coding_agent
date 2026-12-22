@@ -20,6 +20,10 @@ services:
     volumes:
       - ./workspace:/app/workspace
       - ./data:/app/data
+      # Excel Analyzer from the host (default: sibling folder). Writable: it keeps charts/exports there.
+      - ${EXCEL_ANALYZER_DIR:-../excel_ai_analyzer}:/excel_ai_analyzer
+      # Container-only venv for its dependencies (built by docker-entrypoint.sh).
+      - excel-venv:/opt/excel-venv
     env_file:
       - .env
     environment:
@@ -30,8 +34,13 @@ services:
       CODING_AGENT_OLLAMA: http://host.docker.internal:11434
       CODING_AGENT_MODEL: gemma4:31b
       CODING_AGENT_EXCEL_OLLAMA: http://host.docker.internal:11434
+      CODING_AGENT_EXCEL_ROOT: /excel_ai_analyzer
+      CODING_AGENT_EXCEL_PYTHON: /opt/excel-venv/bin/python
       TMPDIR: /tmp
       PORT: "8501"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
+
+volumes:
+  excel-venv:

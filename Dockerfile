@@ -21,8 +21,10 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY app.py ./
 COPY coding_agent ./coding_agent
-COPY run_app.sh ./
+COPY run_app.sh docker-entrypoint.sh ./
+RUN chmod +x docker-entrypoint.sh
 
 EXPOSE 8501
 
+ENTRYPOINT ["./docker-entrypoint.sh"]
 CMD ["bash", "-lc", "streamlit run app.py --server.port=${PORT:-8501} --server.address=0.0.0.0 --browser.gatherUsageStats=false --server.headless=true"]
