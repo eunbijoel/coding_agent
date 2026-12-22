@@ -78,19 +78,34 @@ def unique_dest(directory: Path, filename: str) -> Path:
 
 
 def resolve_under_workspace(workspace: Path, rel: str) -> Path:
-    """Resolve a workspace-relative path; raise if outside workspace."""
+    """Resolve a path under the workspace root.
+
+    Accepts workspace-relative paths and absolute paths whose resolved
+    location stays inside the workspace. Rejects outside paths, ``~``
+    (no home expansion), blank/NUL inputs, and symlink escapes.
+    """
     raw = (rel or "").strip()
-    if not raw:
+    if not raw or "\x00" in raw:
         raise PermissionError("Path must stay inside the workspace")
-    # Absolute paths (POSIX or Windows) must never be accepted.
-    candidate = Path(raw)
-    if candidate.is_absolute() or raw.startswith(("/", "\\", "~")):
+    # Do not expand ~; home-relative inputs are always rejected.
+    if raw.startswith("~"):
         raise PermissionError("Path must stay inside the workspace")
-    rel = raw.lstrip("/")
-    if not rel or ".." in Path(rel).parts:
+    # Backslash-rooted strings are not treated as safe absolute paths on POSIX.
+    if raw.startswith("\\"):
         raise PermissionError("Path must stay inside the workspace")
+
     root = workspace.resolve()
-    target = (root / rel).resolve()
+    candidate = Path(raw)
+    try:
+        if candidate.is_absolute():
+            target = candidate.resolve()
+        else:
+            if ".." in candidate.parts:
+                raise PermissionError("Path must stay inside the workspace")
+            target = (root / candidate).resolve()
+    except OSError as exc:
+        raise PermissionError("Path must stay inside the workspace") from exc
+
     try:
         target.relative_to(root)
     except ValueError as exc:
@@ -391,7 +406,10 @@ def make_spreadsheet_tools(workspace: Path):
         """Inspect workbook structure: sheet names, columns, and bounded metadata.
 
         Args:
-            path: Workspace-relative path (e.g. uploads/sales.xlsx).
+            path: Workspace-relative path (e.g. uploads/sales.xlsx), or an
+                absolute path that resolves inside the configured workspace.
+                Paths outside the workspace are rejected. On path errors, do
+                not retry the same path.
         """
         try:
             data = inspect_spreadsheet_data(workspace, path)
@@ -410,7 +428,10 @@ def make_spreadsheet_tools(workspace: Path):
         """Read a bounded row/column slice from an Excel/CSV file under the workspace.
 
         Args:
-            path: Workspace-relative path (e.g. uploads/sales.xlsx).
+            path: Workspace-relative path (e.g. uploads/sales.xlsx), or an
+                absolute path that resolves inside the configured workspace.
+                Paths outside the workspace are rejected. On path errors, do
+                not retry the same path.
             sheet: Sheet name for Excel (ignored for CSV). Defaults to first sheet.
             columns: Optional list of column names to include.
             start_row: 0-based start row.
