@@ -19,6 +19,8 @@ cd ~/coding-agent
 sudo docker compose up -d --build
 ```
 
+Excel features need `excel_ai_analyzer` in the same parent folder as `coding-agent`. If it lives elsewhere, set `EXCEL_ANALYZER_DIR` in `.env`. The first start takes a few minutes to install the Excel environment. While that runs, the sidebar showing "Excel tools are unavailable" is expected.
+
 ### Local
 
 ```bash
@@ -40,7 +42,17 @@ uv pip install -r requirements.txt
 streamlit run app.py
 ```
 
+Excel features need `excel_ai_analyzer` and its `.venv`. The default location is the same parent folder (`../excel_ai_analyzer`). For another location, set `CODING_AGENT_EXCEL_ROOT` and `CODING_AGENT_EXCEL_PYTHON`.
 
+### File locations
+
+| Path | Description |
+| --- | --- |
+| `uploads/` | Files attached in chat. They stay after a new chat |
+| `outputs/excel_agent/` | Excel analysis and transform results, visible in Files |
+| Rest of `workspace/` | Files the agent creates or edits |
+
+Warnings from an Excel analysis show in a yellow box under the tool line in chat.
 
 ### Workbench
 

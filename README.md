@@ -19,6 +19,8 @@ cd ~/coding-agent
 sudo docker compose up -d --build
 ```
 
+Excel 기능을 쓰려면 `excel_ai_analyzer`가 `coding-agent`와 같은 상위 폴더에 있어야 합니다. 다른 위치라면 `.env`에 `EXCEL_ANALYZER_DIR`을 지정합니다. 첫 시작 때는 Excel 환경을 설치하느라 몇 분 걸립니다. 그동안 사이드바에 "Excel tools are unavailable"이 뜨는 건 정상입니다.
+
 ### 로컬
 
 ```bash
@@ -40,7 +42,17 @@ uv pip install -r requirements.txt
 streamlit run app.py
 ```
 
+Excel 기능을 쓰려면 `excel_ai_analyzer`와 그 `.venv`가 필요합니다. 기본 위치는 `coding_agent`와 같은 상위 폴더(`../excel_ai_analyzer`)이고, 다른 위치라면 `CODING_AGENT_EXCEL_ROOT`와 `CODING_AGENT_EXCEL_PYTHON`을 지정합니다.
 
+### 파일 위치
+
+| 경로 | 설명 |
+| --- | --- |
+| `uploads/` | 채팅에 첨부한 파일. 새 채팅을 열어도 남습니다 |
+| `outputs/excel_agent/` | Excel 분석·변환 결과. Files에서 볼 수 있습니다 |
+| `workspace/`의 나머지 | 에이전트가 만들거나 고친 파일 |
+
+Excel 분석 중 나온 경고는 채팅의 도구 실행 줄 아래 노란 칸으로 보입니다.
 
 ### Workbench
 
