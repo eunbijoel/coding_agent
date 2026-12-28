@@ -2132,7 +2132,10 @@ def _render_chat_history() -> None:
                         disabled=not can_open,
                         help=path,
                     ):
-                        _open_workspace_file(path)
+                        open_path = path
+                        if path_obj is not None:
+                            open_path = path_obj.relative_to(workspace.resolve()).as_posix()
+                        _open_workspace_file(open_path)
                         st.rerun()
                 else:
                     st.caption(f"{label} — {status}")
