@@ -3,7 +3,30 @@
 
 Streamlit 기반 코딩 워크벤치 | **에이전트 엔진: [deepagents-code](https://pypi.org/project/deepagents-code/)** | 모델: Ollama `gemma4:31b`
 
-<img width="1024" height="572" alt="image" src="https://github.com/user-attachments/assets/6010e194-a4fe-462b-bfa9-c5ed26b05a3d" />
+```mermaid
+flowchart TB
+    App["<b>1. 사용자 화면</b><br/>Streamlit UI · app.py"] <--> ChatData[("ThreadStore<br/>data/threads.json<br/>data/messages/*.json")]
+    App --> Bridge["<b>2. 브리지</b><br/>DeepAgentsBridge<br/>coding_agent/bridge.py"]
+    Bridge --> Agent["<b>3. 에이전트</b><br/>deepagents-code<br/>LangGraph · create_cli_agent()"]
+    Agent <--> Checkpoints[("SqliteSaver<br/>data/checkpoints.sqlite")]
+    Agent <--> Ollama["<b>4. 모델</b><br/>Ollama<br/>gemma4:31b"]
+    Agent --> Tools["에이전트 도구"]
+    Tools --> Workspace["<b>workspace/</b><br/>uploads/<br/>outputs/excel_agent/"]
+    Tools --> ExcelTools["<b>5. Excel 분석</b><br/>analyze_excel<br/>transform_excel"]
+    ExcelTools --> Analyzer["excel_ai_analyzer<br/>별도 Python 서브프로세스"]
+    Analyzer -->|"결과 저장"| Workspace
+
+    classDef ui fill:#dceaf7,stroke:#315b80,color:#17212b
+    classDef bridge fill:#e2f0d9,stroke:#4f7a3d,color:#17212b
+    classDef agent fill:#fff0d5,stroke:#9b7130,color:#17212b
+    classDef runtime fill:#fbe2d2,stroke:#a45d38,color:#17212b
+    classDef excel fill:#ebe2f5,stroke:#71558f,color:#17212b
+    class App,ChatData ui
+    class Bridge bridge
+    class Agent,Checkpoints,Tools agent
+    class Ollama,Workspace runtime
+    class ExcelTools,Analyzer excel
+```
 
 
 ## 실행
