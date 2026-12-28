@@ -63,7 +63,7 @@ def render_login() -> None:
         return
     with st.form("ca_login"):
         entered = st.text_input("비밀번호", type="password")
-        submitted = st.form_submit_button("입장", type="primary")
+        submitted = st.form_submit_button("확인", type="primary")
     if submitted:
         if password_matches(entered, APP_PASSWORD):
             st.session_state.ca_authed = True
