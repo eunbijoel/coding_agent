@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,6 +13,21 @@ from typing import Any
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _write_json(path: Path, value: Any) -> None:
+    """Replace a JSON file only after the complete content has been written."""
+    content = json.dumps(value, ensure_ascii=False, indent=2)
+    mode = path.stat().st_mode & 0o777 if path.exists() else 0o644
+    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(content)
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
 
 
 class ThreadStore:
@@ -30,10 +47,7 @@ class ThreadStore:
             return []
 
     def _save_index(self, rows: list[dict[str, Any]]) -> None:
-        self.index_path.write_text(
-            json.dumps(rows, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
+        _write_json(self.index_path, rows)
 
     def list_threads(self) -> list[dict[str, Any]]:
         rows = self._load_index()
@@ -84,4 +98,4 @@ class ThreadStore:
 
     def save_messages(self, thread_id: str, messages: list[dict[str, Any]]) -> None:
         path = self.messages_dir / f"{thread_id}.json"
-        path.write_text(json.dumps(messages, ensure_ascii=False, indent=2), encoding="utf-8")
+        _write_json(path, messages)

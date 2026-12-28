@@ -19,6 +19,7 @@ from coding_agent.config import DATA_DIR, IGNORE_DIR_NAMES, IGNORE_SUFFIXES, MOD
 from coding_agent.integrations.excel_config import load_excel_config
 from coding_agent.ollama_client import available as ollama_available
 from coding_agent.ollama_client import list_models
+from coding_agent.thread_history import merge_history, recover_checkpoint_history
 from coding_agent.threads import ThreadStore
 from coding_agent.tools.excel_tool import EXCEL_TOOL_NAMES, tool_result_warnings
 from coding_agent.workbench import (
@@ -948,6 +949,11 @@ def _mount_split_pane() -> None:
     )
 
 
+def _save_progress() -> None:
+    if st.session_state.thread_id:
+        _store().save_messages(st.session_state.thread_id, st.session_state.messages)
+
+
 def _persist_messages() -> None:
     if not st.session_state.thread_id:
         return
@@ -964,7 +970,27 @@ def _persist_messages() -> None:
     )
 
 
+def _load_thread(thread_id: str) -> None:
+    store = _store()
+    saved = store.load_messages(thread_id)
+    recovered, pending = recover_checkpoint_history(store.data_dir, thread_id)
+    messages = merge_history(saved, recovered)
+    if messages != saved:
+        store.save_messages(thread_id, messages)
+    st.session_state.new_chat_mode = False
+    st.session_state.thread_id = thread_id
+    st.session_state.messages = messages
+    st.session_state.traces = []
+    st.session_state.file_views = []
+    st.session_state.file_changes = []
+    st.session_state.test_results = []
+    st.session_state.pending_interrupt = pending
+    st.query_params["thread"] = thread_id
+
+
 def _go_new_chat() -> None:
+    if "thread" in st.query_params:
+        del st.query_params["thread"]
     st.session_state.new_chat_mode = True
     st.session_state.thread_id = None
     st.session_state.messages = []
@@ -991,14 +1017,7 @@ def _go_new_chat() -> None:
 
 
 def _switch_thread(thread_id: str) -> None:
-    st.session_state.new_chat_mode = False
-    st.session_state.thread_id = thread_id
-    st.session_state.messages = _store().load_messages(thread_id)
-    st.session_state.traces = []
-    st.session_state.file_views = []
-    st.session_state.file_changes = []
-    st.session_state.test_results = []
-    st.session_state.pending_interrupt = None
+    _load_thread(thread_id)
     st.rerun()
 
 
@@ -1889,6 +1908,13 @@ def _sidebar_settings(workspace: Path) -> None:
 
 
 def _consume_events(events, status_box, live, assistant_chunks: list[str]) -> None:
+    try:
+        _consume_events_inner(events, status_box, live, assistant_chunks)
+    finally:
+        _persist_messages()
+
+
+def _consume_events_inner(events, status_box, live, assistant_chunks: list[str]) -> None:
     for event in events:
         et = event.type
         data = event.data
@@ -1913,6 +1939,7 @@ def _consume_events(events, status_box, live, assistant_chunks: list[str]) -> No
                 or st.session_state.messages[-1].get("content") != text
             ):
                 st.session_state.messages.append({"role": "assistant", "content": text})
+                _save_progress()
         elif et == "tool_call":
             st.session_state.messages.append(
                 {
@@ -1923,12 +1950,14 @@ def _consume_events(events, status_box, live, assistant_chunks: list[str]) -> No
                     "ok": True,
                 }
             )
+            _save_progress()
         elif et == "tool_result":
             for m in reversed(st.session_state.messages):
                 if m.get("role") == "tool" and m.get("content") is None:
                     m["content"] = data.get("content")
                     m["ok"] = data.get("ok", True)
                     break
+            _save_progress()
             # Live compact line (avoid double giant blocks)
             st.markdown(
                 _render_tool_html(
@@ -1957,10 +1986,11 @@ def _consume_events(events, status_box, live, assistant_chunks: list[str]) -> No
         elif et == "interrupt":
             st.session_state.pending_interrupt = data
         elif et == "error":
-            st.error(data.get("message") or "error")
             st.session_state.messages.append(
                 {"role": "assistant", "content": f"Error: {data.get('message')}"}
             )
+            _save_progress()
+            st.error(data.get("message") or "error")
         elif et == "done":
             interrupted = bool(data.get("interrupted"))
             status_box.update(
@@ -2073,6 +2103,14 @@ def _approval_panel(bridge: DeepAgentsBridge) -> None:
 
 def _render_chat_history() -> None:
     workspace = Path(st.session_state.workspace)
+    if st.session_state.thread_id and not st.session_state.messages:
+        for row in _store().list_threads():
+            if row.get("id") == st.session_state.thread_id:
+                st.info(
+                    "이 대화는 저장된 메시지 기록이 없습니다. "
+                    f"대화 제목: {row.get('title') or 'New thread'}"
+                )
+                break
     for idx, msg in enumerate(st.session_state.messages):
         role = msg.get("role", "assistant")
         if role == "tool":
@@ -2473,6 +2511,15 @@ def main() -> None:
     st.session_state.workspace = str(workspace)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
+    if not st.session_state.get("_thread_restored"):
+        st.session_state._thread_restored = True
+        requested = st.query_params.get("thread")
+        if requested and not st.query_params.get("keti_home"):
+            if any(t.get("id") == requested for t in _store().list_threads()):
+                _load_thread(requested)
+            else:
+                del st.query_params["thread"]
+
     cache_token = _bridge_cache_token()
     if st.session_state.get("_bridge_cache_token") != cache_token:
         st.cache_resource.clear()
@@ -2562,7 +2609,9 @@ def main() -> None:
                 st.session_state.thread_id = row["id"]
                 st.session_state.new_chat_mode = False
 
+            st.query_params["thread"] = st.session_state.thread_id
             st.session_state.messages.append({"role": "user", "content": user_text})
+            _persist_messages()
             with st.chat_message("user"):
                 st.markdown(user_text)
 
